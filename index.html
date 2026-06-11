@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Amsterdam - Zaawansowany Symulator Miejski</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0b0c10 0%, #1f2833 100%);
+            --panel-bg: rgba(31, 40, 51, 0.75);
+            --card-bg: #151a21;
+            --card-hover: #1f2631;
+            --primary: #66fcf1;
+            --primary-glow: rgba(102, 252, 241, 0.3);
+            --challenge: #ff7b54;
+            --success: #00f5d4;
+            --danger: #ff4d6d;
+            --text: #c5c6c7;
+            --text-light: #ffffff;
+            --p1: #ff4d6d;
+            --p2: #3a86ff;
+            --p3: #ffb703;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; width: 100%; text-align: center; position: relative; }
+        .top-nav { display: flex; justify-content: space-between; width: 100%; margin-bottom: 15px; }
+        .nav-icon-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-light);
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-icon-btn:hover { background: var(--primary-glow); border-color: var(--primary); color: var(--primary); box-shadow: 0 0 10px var(--primary-glow); }
+        h1 { color: var(--text-light); margin: 0 0 5px 0; font-size: 2.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        h1 span { color: var(--primary); text-shadow: 0 0 20px var(--primary-glow); }
+        .subtitle { color: #85929E; margin-bottom: 30px; font-size: 1rem; letter-spacing: 0.5px; }
+        .panel { background: var(--panel-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 16px; padding: 30px; border: 1px solid rgba(102, 252, 241, 0.1); box-shadow: 0 10px 40px rgba(0,0,0,0.6); margin-bottom: 25px; }
+        .menu-grid { display: grid; grid-template-columns: 1fr; gap: 25px; margin-top: 30px; }
+        @media(min-width: 768px) { .menu-grid { grid-template-columns: 1fr 1fr; } }
+        .menu-option { background: var(--card-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 14px; padding: 35px; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); text-align: left; }
+        .menu-option:hover { border-color: var(--primary); transform: translateY(-4px); background: var(--card-hover); box-shadow: 0 12px 30px rgba(102, 252, 241, 0.15); }
+        .menu-option h2 { margin-top: 0; color: var(--text-light); font-size: 1.5rem; }
+        .menu-option h2 span { color: var(--primary); }
+        .config-box { text-align: left; max-width: 500px; margin: 20px auto; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .config-box label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        .config-box input { width: 100%; padding: 10px; background: #0b0c10; border: 1px solid #444; border-radius: 6px; color: #fff; margin-bottom: 15px; box-sizing: border-box; font-size: 0.95rem; }
+        .config-box input:focus { border-color: var(--primary); outline: none; }
+        .game-layout { display: grid; grid-template-columns: 1fr; gap: 25px; text-align: left; }
+        @media(min-width: 950px) { .game-layout { grid-template-columns: 1fr 1.6fr; } }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; background: var(--panel-bg); padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; border: 1px solid rgba(102, 252, 241, 0.1); font-size: 0.95rem; font-weight: 600; color: var(--text-light); }
+        .challenge-card { background: rgba(231, 111, 81, 0.05); border: 1px solid var(--challenge); border-left: 6px solid var(--challenge); border-radius: 12px; padding: 22px; margin-top: 15px; }
+        .challenge-title { font-size: 1.3rem; font-weight: 800; color: var(--challenge); margin-bottom: 12px; text-transform: uppercase; }
+        .challenge-desc { color: #e4e6eb; font-size: 0.98rem; line-height: 1.6; }
+        .solutions-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media(min-width: 600px) { .solutions-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media(min-width: 1100px) { .solutions-grid.grid-3x3 { grid-template-columns: repeat(3, 1fr); } }
+        .sol-card { background: var(--card-bg); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
+        .sol-card:hover { border-color: rgba(255,255,255,0.2); background: var(--card-hover); transform: translateY(-2px); }
+        .sol-card.selected { border-color: var(--primary); background: rgba(102, 252, 241, 0.08); box-shadow: 0 0 15px var(--primary-glow); }
+        .sol-card.p1-selected { border-color: var(--p1); background: rgba(255, 77, 109, 0.1); box-shadow: 0 0 15px rgba(255, 77, 109, 0.2); }
+        .sol-card.p2-selected { border-color: var(--p2); background: rgba(58, 134, 255, 0.1); box-shadow: 0 0 15px rgba(58, 134, 255, 0.2); }
+        .sol-card.p3-selected { border-color: var(--p3); background: rgba(255, 183, 3, 0.1); box-shadow: 0 0 15px rgba(255, 183, 3, 0.2); }
+        .sol-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 10px; color: var(--text-light); line-height: 1.3; }
+        .sol-desc { font-size: 0.88rem; color: #a4a6b0; line-height: 1.45; }
+        .btn { background: var(--primary); color: #0b0c10; border: none; padding: 14px 32px; font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px var(--primary-glow); text-transform: uppercase; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { background: #2e3033; color: #626567; cursor: not-allowed; box-shadow: none; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11, 12, 16, 0.9); justify-content: center; align-items: center; z-index: 2000; padding: 20px; backdrop-filter: blur(5px); box-sizing: border-box; }
+        .modal-content { background: #1f2833; border-radius: 16px; padding: 35px; max-width: 650px; width: 100%; border: 1px solid rgba(102, 252, 241, 0.2); max-height: 85vh; overflow-y: auto; }
+        .verdict-item { background: #151a21; padding: 20px; border-radius: 10px; margin-bottom: 15px; text-align: left; border-left: 5px solid var(--primary); }
+        .verdict-item.success { border-left-color: #00f5d4; background: rgba(0, 245, 212, 0.03); }
+        .verdict-item.danger { border-left-color: var(--danger); background: rgba(255, 77, 109, 0.03); }
+        .player-turn-indicator { padding: 12px 20px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; display: inline-block; color: #fff; text-transform: uppercase; }
+        .p1-badge { background: var(--p1); }
+        .p2-badge { background: var(--p2); }
+        .p3-badge { background: var(--p3); color: #000; }
+        .leaderboard-table { width: 100%; border-collapse: collapse; margin-top: 15px; text-align: left; }
+        .leaderboard-table th, .leaderboard-table td { padding: 14px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .rules-list { text-align: left; line-height: 1.6; color: #e4e6eb; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-nav">
+        <button class="nav-icon-btn" id="btn-back-menu" onclick="confirmBackToMenu()" style="display:none;">↩ Menu Główne</button>
+        <div style="flex-grow: 1;"></div>
+        <button class="nav-icon-btn" onclick="toggleRules(true)">💡 Zasady Gry</button>
+    </div>
+    <h1>Smart <span>Amsterdam</span></h1>
+    <div class="subtitle">Zrównoważona Transformacja Miejska v3.0</div>
+    <div id="screen-menu" class="panel">
+        <h2 style="margin-top:0; color: var(--text-light);">Wybierz tryb operacyjny systemu:</h2>
+        <div class="menu-grid">
+            <div class="menu-option" onclick="startMode('single')">
+                <h2>👤 Tryb Samodzielny <span>(Single Player)</span></h2>
+                <p>Zarządzaj kryzysami jako Główny Architekt. Analizuj pogłębione opisy wyzwań i dobieraj dwa kompatybilne systemy z puli 9 rozwiązań (układ 3x3). Każda pomyłka generuje raport merytoryczny.</p>
+            </div>
+            <div class="menu-option" onclick="showMultiConfig()">
+                <h2>🏛️ Przetarg Miejski <span>(Local Multiplayer)</span></h2>
+                <p>Trzech doradców ds. innowacji rywalizuje na jednym ekranie o awans. Wpiszcie swoje ksywki, analizujcie wspólny problem i kontraktujcie unikalne projekty z puli przetargowej. Uważajcie na zamaskowane miny rynkowe!</p>
+            </div>
+        </div>
+        <div id="multi-config-panel" style="display:none; margin-top: 30px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">
+            <h3 style="color:var(--text-light); margin-top:0;">Rejestracja Doradców Miejskich:</h3>
+            <div class="config-box">
+                <label>Doradca 1 (Kolor Różowy):</label>
+                <input type="text" id="input-p1-name" value="Gracz 1">
+                <label>Doradca 2 (Kolor Niebieski):</label>
+                <input type="text" id="input-p2-name" value="Gracz 2">
+                <label>Doradca 3 (Kolor Żółty):</label>
+                <input type="text" id="input-p3-name" value="Gracz 3">
+            </div>
+            <button class="btn" onclick="startMode('multi')">Uruchom Przetarg</button>
+        </div>
+    </div>
+    <div id="screen-game" style="display:none;">
+        <div class="status-bar">
+            <div id="game-mode-title">TRYB: SINGLE PLAYER</div>
+            <div>📍 TURA: <span id="stat-turn">1</span> / 5</div>
+            <div id="stat-score-box">📈 SUKCESY MIASTA: <span id="stat-score">0</span> / 4</div>
+        </div>
+        <div class="game-layout">
+            <div>
+                <div class="panel">
+                    <h3 style="margin-top:0; color:var(--challenge);">🚨 Analiza Kryzysu Miejskiego</h3>
+                    <div id="challenge-display"></div>
+                </div>
+                <div class="panel" id="multi-leaderboard-box" style="display:none;">
+                    <h3 style="margin-top:0; color:var(--text-light);">🏆 Ranking Doradców</h3>
+                    <table class="leaderboard-table">
+                        <thead><tr><th>Doradca</th><th>Punkty Kontraktów</th></tr></thead>
+                        <tbody>
+                            <tr style="color:var(--p1)"><td id="lbl-name-p1">Gracz 1</td><td id="score-p1">0</td></tr>
+                            <tr style="color:var(--p2)"><td id="lbl-name-p2">Gracz 2</td><td id="score-p2">0</td></tr>
+                            <tr style="color:var(--p3)"><td id="lbl-name-p3">Gracz 3</td><td id="score-p3">0</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="panel">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="margin:0; color:var(--text-light);" id="solutions-panel-title">Dostępne Rozwiązania</h3>
+                    <span id="selection-counter" style="font-size:0.9rem;">Wybrano: 0 / 2</span>
+                </div>
+                <div id="multi-player-switcher" style="display:none;">
+                    <div id="player-badge" class="player-turn-indicator p1-badge">Ruch: Gracz 1</div>
+                </div>
+                <div class="solutions-grid" id="solutions-display"></div>
+                <div style="text-align:right; margin-top:25px;">
+                    <button class="btn" id="btn-action" onclick="processTurn()" disabled>Zatwierdź Wybór</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="rules-modal">
+    <div class="modal-content">
+        <h2 style="margin-top:0; color: var(--primary);">💡 Instrukcja Operacyjna Symulatora</h2>
+        <div class="rules-list">
+            <p><strong>Cel gry:</strong> Przetrwaj 5 tur i pomóż zaimplementować minimum 4 poprawne, zrównoważone rozwiązania problemów miejskich w Amsterdamie.</p>
+            <ul>
+                <li><strong>Tryb Single Player:</strong> Analizujesz głęboki opis kryzysu i musisz zaznaczyć dokładnie 2 dopasowane rozwiązania z siatki 3x3. Jeśli choć jedno wybrane rozwiązanie okaże się technokratyczną lub populistyczną pułapką — misja kończy się niepowodzeniem.</li>
+                <li><strong>Tryb Multiplayer (Przetarg):</strong> Trzech doradców gra przy jednym ekranie. W każdej turze system losuje pulę kart. Każdy doradca po kolei wybiera i rezerwuje 1 projekt dla siebie. Za poprawne rozwiązanie doradca zyskuje +10 pkt.</li>
+                <li><strong>Zamaskowane Pułapki:</strong> Karty błędne brzmią bardzo profesjonalnie. Odróżnij realną innowację od pustego marketingu technologicznego!</li>
+            </ul>
+        </div>
+        <div style="text-align:right; margin-top:25px;">
+            <button class="btn" onclick="toggleRules(false)">Powrót do Gry</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="verdict-modal">
+    <div class="modal-content">
+        <h2 id="modal-title" style="margin-top:0; font-size:1.6rem;">🔬 Analiza Skutków Wdrożenia</h2>
+        <div id="verdict-results"></div>
+        <div style="text-align:right; margin-top:25px;">
+            <button class="btn" onclick="nextTurn()">Przejdź Dalej</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const challenges = [
+        { id: 1, title: "Gwałtowna gentryfikacja i drenaż rodzin", desc: "Wzrost cen nieruchomości komercyjnych oraz spekulacje na rynku mieszkaniowym doprowadziły do kryzysu lokatorskiego. Młode, kluczowe dla rozwoju sektora technologicznego rodziny oraz absolwenci amsterdamskich uczelni IT uciekają do mniejszych miast. Czynsze w sektorze prywatnym wzrosły o 45%, a czas oczekiwania na lokal komunalny w dzielnicach takich jak Zachód wynosi obecnie 11 lat. Miasto traci kapitał ludzki na rzecz Utrechtu i Rotterdamu." },
+        { id: 2, title: "Paraliż komunikacyjny i syndrom wąskiego gardła", desc: "Historyczny układ urbanistyczny Amsterdamu nie radzi sobie z gwałtownym napływem pojazdów kurierskich, dostawczych oraz prywatnych aut SUV. Główne arterie przesiadkowe i dojazdy do pierścienia kanałów (Grachtengordel) są permanentnie zablokowane od godziny 08:00 do 18:00. Poziom dwutlenku azotu przekroczył normy WHO o 180%, a tradycyjne mosty zwodzone i wąskie uliczki ulegają degradacji pod wpływem ciężkiego tonażu." },
+        { id: 3, title: "Alienacja społeczna i kryzys demokracji w Zuidoost", desc: "Dzielnica Zuidoost, zamieszkana w dużej mierze przez społeczności imigranckie i osoby o niższych dochodach, przechodzi drastyczny kryzys zaufania do instytucji miejskich. Frekwencja w ostatnich wyborach do rad dzielnic spadła do rekordowych 19%. Mieszkańcy czują się ignorowani przez centralny Ratusz (Stopera), co skutkuje całkowitym bojkotem dotychczasowych ankiet papierowych oraz tradycyjnych paneli dyskusyjnych." },
+        { id: 4, title: "Turystyczny paraliż tkanki miejskiej (Airbnb-zacja)", desc: "Dzielnica Centrum przestała pełnić funkcje życiowe dla stałych mieszkańców. Ponad 35% zasobów mieszkaniowych w sercu miasta zostało przekształconych w nielegalne hotele krótkoterminowe działające na globalnych platformach. Ceny podstawowych usług i produktów spożywczych zostały dostosowane pod zamożnych turystów. Hałas, brak kontroli nad rotacją gości i upadek tradycyjnych rzemiosł doprowadziły do masowych protestów pozostałych rezydentów." },
+        { id: 5, title: "Przeciążenie sieci szkieletowej i wykluczenie starcze", desc: "Równoległy rozwój gigantycznych centrów danych pod Amsterdamem oraz powszechny model pracy zdalnej doprowadziły do kryzysu stabilności infrastruktury sieciowej w rejonach biurowo-mieszkalnych. Jednocześnie Ratusz przeniósł 95% spraw administracyjnych do sfery cyfrowej. Skutkuje to odcięciem od opieki socjalnej, dopłat do energii oraz systemów zdrowotnych blisko 60 tysięcy amsterdamskich seniorów, którzy nie posiadają kompetencji cyfrowych." }
+    ];
+
+    const solutions = [
+        { id: 1, type: "true", title: "Zintegrowana Platforma Co-livingowa", desc: "Wdrożenie miejskiego systemu weryfikacji i kojarzenia najemców w oparciu o profile zawodowo-społeczne, połączone z obligatoryjnym zabezpieczeniem stawek czynszu przez Ratusz.", report: "Genialna decyzja! System realnie zabezpiecza najemców przed dzikimi podwyżkami i buduje mikro-społeczności absolwentów, zatrzymując ich w Amsterdamie." },
+        { id: 2, type: "true", title: "Program 'Czyste Powietrze i Zielone Korytarze'", desc: "Wprowadzenie automatycznych, inteligentnych stref zeroemisyjnych na podstawie skanerów tablic rejestracyjnych oraz dynamiczne przekształcanie pasów ruchu w zielone maty retencyjne.", report: "Doskonale. Eliminacja ciężkiego transportu spalinowego z centrum odciąża zabytkową infrastrukturę i poprawia jakość powietrza zgodnie z normami." },
+        { id: 3, type: "true", title: "Zdecentralizowany E-Budżet Obywatelski", desc: "Uruchomienie miejskiego systemu konsultacji społecznych opartego na protokołach kryptograficznych e-ID, pozwalających na anonimowe i bezpieczne głosowanie nad projektami lokalnymi.", report: "Sukces! Narzędzie przywróciło mieszkańcom Zuidoost wiarę w sprawczość głosowania, eliminując bariery biurokratyczne i dając bezpośredni wpływ na budżet." },
+        { id: 4, type: "true", title: "Predykcyjny System Zarządzania Ruchem (ITS)", desc: "Instalacja sieci czujników laserowych sprzężonych z algorytmem miejskim, optymalizującym cykle świateł i otwieranie mostów w oparciu o bieżący natężenie ruchu.", report: "Świetnie! System rozładowuje wąskie gardła i nadaje bezwzględny priorytet komunikacji zbiorowej oraz logistyce ostatniej mili." },
+        { id: 5, type: "true", title: "System Mobilny 'Mój Amsterdam 311'", desc: "Wdrożenie geolokalizacyjnej aplikacji miejskiej umożliwiającej natychmiastowe raportowanie problemów infrastrukturalnych bezpośrednio do właściwych służb dzielnicowych.", report: "Wzorcowe rozwiązanie Smart Governance. Obywatele stają się naturalnymi czujnikami miejskimi, co drastycznie skraca czas reakcji na usterki." },
+        { id: 6, type: "true", title: "Rejestr i Kontrola Najmu Krótkoterminowego", desc: "Wprowadzenie obowiązkowych licencji cyfrowych powiązanych z automatycznym systemem limitującym wynajem prywatny do maksymalnie 30 dni w roku kalendarzowym.", report: "Znakomicie! Drastyczne ograniczenie Airbnb wymusiło powrót tysięcy mieszkań na rynek długoterminowy dla stałych mieszkańców." },
+        { id: 7, type: "true", title: "Inkubatory Technologiczne i Huby Dzielnicowe", desc: "Przekształcenie poprzemysłowych przestrzeni miejskich w nowoczesne, dotowane przez miasto centra pracy wspólnej z gwarantowanym dostępem do łącz światłowodowych.", report: "Trafiony wybór. Tworzenie rozproszonych hubów odciąża sieć w centrum i aktywizuje gospodarczo uboższe peryferie Amsterdamu." },
+        { id: 8, type: "true", title: "Asystent Cyfrowy - Sieć Wolontariatu Pokoleniowego", desc: "Utworzenie fizycznych punktów wsparcia w osiedlowych klubach, gdzie przeszkoleni wolontariusze osobiście pomagają seniorom w obsłudze e-urzędów.", report: "Piękne i mądre podejście Human-Smart City. Zamiast pustej technologii, postawiono na czynnik ludzki, realnie likwidując wykluczenie." },
+        { id: 9, type: "true", title: "Dopłaty Miejskiej do Towarowych Rowerów Cargo", desc: "System dotacji celowych przeznaczony dla rodzin wielodzietnych oraz lokalnych kurierów na zakup elektrycznych rowerów transportowych.", report: "Sukces. Rowerowy transport towarowy odciążył wąskie gardła historycznych ulic i profesjonalnie przyspieszył dostawy." },
+        { id: 10, type: "true", title: "Zintegrowane Parkingi Intermodalne P+R", desc: "Budowa zautomatyzowanych, wielopoziomowych hubów parkingowych na peryferiach, zintegrowanych z darmową kartą sieciową na transport miejski.", report: "Świetna decyzja strategiczna. Kierowcy zostawiają pojazdy na obrzeżach, przez co drastycznie zmalały korki w rejonie kanałów." },
+        { id: 21, type: "fake", title: "Program Masowej Dystrybucji Sprzętu Komputerowego", desc: "Zakup i bezwarunkowe dostarczenie nowoczesnych stacji roboczych oraz laptopów do każdego gospodarstwa domowego w celu wyrównania szans cyfrowych.", report: "Porażka merytoryczna. Projekt wygenerował kolosalne koszty i masę elektrośmieci. Brak komponentu edukacyjnego sprawił, że seniorzy nadal nie umieją załatwić spraw w e-urzędzie.", trapReason: "Rozdawanie sprzętu bez edukacji to błąd technologicznego optymizmu. Ignoruje czynnik ludzki." },
+        { id: 22, type: "fake", title: "Subwencje Relokacyjne dla Mieszkańców", desc: "Wdrożenie systemowego programu dopłat finansowych motywujących do dobrowolnego przesiedlenia się na tereny podmiejskie, celem odciążenia gęstości zaludnienia.", report: "Fatalny ruch. Dopłaty doprowadziły do exodusu klasy średniej. Miasto utraciło wpływy z podatków, a problem braku tanich mieszkań w centrum pozostał nienaprawiony.", trapReason: "Wysiedlanie ludzi osłabia gospodarkę miejską i niszczy kapitał społeczny, zamiast optymalizować infrastrukturę." },
+        { id: 23, type: "fake", title: "Adaptacja Tras Rowerowych pod Autonomiczne Strefy EV", desc: "Demontaż wybranych ścieżek rowerowych w pasach przykanałowych i przekształcenie ich w dedykowane pasy ruchu dla elektrycznych pojazdów autonomicznych.", report: "Katastrofa urbanistyczna. Samochody elektryczne zajmują tyle samo miejsca co spalinowe i generują korki. Zniszczenie infrastruktury rowerowej sparaliżowało miasto.", trapReason: "Smart City polega na promowaniu mikromobilności, a nie na faworyzowaniu aut kosztem rowerów." },
+        { id: 24, type: "fake", title: "Algorytmiczny System Optymalizacji Dochodów Czynszowych", desc: "Wdrożenie zaawansowanego algorytmu sztucznej inteligencji, przydzielającego wolne lokale komunalne kandydatom o najwyższej stabilności finansowej.", report: "Dystopia społeczna. System całkowicie odciął od pomocy osoby najuboższe. Doprowadziło to do drastycznego wzrostu bezdomności i gettoizacji bogatych dzielnic.", trapReason: "Użycie AI do dyskryminacji społecznej uderza w podstawy etyczne zrównoważonego rozwoju (Social Smart City)." },
+        { id: 25, type: "fake", title: "Rewitalizacja Przestrzeni Wodnej pod Naziemne Parkingi Modularne", desc: "Zasypanie i zabudowa wybranych, mniej uczęszczanych odcinków bocznych kanałów nowoczesnymi platformami parkingowymi dla mieszkańców.", report: "Katastrofalny błąd ekologiczny. Kanały w Amsterdamie to kluczowy element retencji wody chroniący przed powodziami. Betonowanie zbiorników zniszczyło mikroklimat i wywołało podtopienia.", trapReason: "Niszczenie systemów błękitno-zielonej infrastruktury pod parkingi samochodowe to zaprzeczenie ekologicznego Smart City." }
+    ];
+
+    let gameState = { mode: 'single', turn: 1, score: 0, currentChallenge: null, selectedSolutions: [], multiChoices: { p1: null, p2: null, p3: null }, multiCurrentPlayer: 1, scoresMulti: { p1: 0, p2: 0, p3: 0 }, playerNames: { p1: "Gracz 1", p2: "Gracz 2", p3: "Gracz 3" } };
+
+    function toggleRules(show) { document.getElementById("rules-modal").style.display = show ? "flex" : "none"; }
+    function showMultiConfig() { const panel = document.getElementById("multi-config-panel"); panel.style.display = panel.style.display === "none" ? "block" : "none"; }
+    function confirmBackToMenu() { if(confirm("Czy na pewno chcesz wrócić do Menu Głównego?")) { window.location.reload(); } }
+
+    function startMode(mode) {
+        gameState.mode = mode;
+        document.getElementById("screen-menu").style.display = "none";
+        document.getElementById("screen-game").style.display = "block";
+        document.getElementById("btn-back-menu").style.display = "block";
+        if (mode === 'multi') {
+            gameState.playerNames.p1 = document.getElementById("input-p1-name").value || "Gracz 1";
+            gameState.playerNames.p2 = document.getElementById("input-p2-name").value || "Gracz 2";
+            gameState.playerNames.p3 = document.getElementById("input-p3-name").value || "Gracz 3";
+            document.getElementById("lbl-name-p1").innerText = gameState.playerNames.p1;
+            document.getElementById("lbl-name-p2").innerText = gameState.playerNames.p2;
+            document.getElementById("lbl-name-p3").innerText = gameState.playerNames.p3;
+            document.getElementById("game-mode-title").innerText = "TRYB: PRZETARG MIEJSKI";
+            document.getElementById("stat-score-box").innerHTML = "🏙️ STAN MIASTA: <span id='stat-score'>0</span> / 4";
+            document.getElementById("multi-leaderboard-box").style.display = "block";
+            document.getElementById("multi-player-switcher").style.display = "block";
+            document.getElementById("solutions-panel-title").innerText = "Pula Przetargowa";
+            document.getElementById("selection-counter").style.display = "none";
+        } else {
+            document.getElementById("game-mode-title").innerText = "TRYB: SINGLE PLAYER";
+            document.getElementById("multi-leaderboard-box").style.display = "none";
+            document.getElementById("multi-player-switcher").style.display = "none";
+            document.getElementById("solutions-panel-title").innerText = "Dostępne Rozwiązania (Wybierz 2)";
+            document.getElementById("selection-counter").style.display = "block";
+        }
+        loadTurn();
+    }
+
+    function loadTurn() {
+        gameState.selectedSolutions = [];
+        gameState.multiChoices = { p1: null, p2: null, p3: null };
+        gameState.multiCurrentPlayer = 1;
+        gameState.currentChallenge = challenges[gameState.turn - 1];
+        document.getElementById("challenge-display").innerHTML = `<div class="challenge-card"><div class="challenge-title">Wyzwanie ${gameState.turn}: ${gameState.currentChallenge.title}</div><div class="challenge-desc">${gameState.currentChallenge.desc}</div></div>`;
+        let pool = [];
+        if (gameState.mode === 'single') {
+            let trueSols = solutions.filter(s => s.type === 'true').sort(() => 0.5 - Math.random()).slice(0, 5);
+            let fakeSols = solutions.filter(s => s.type === 'fake').sort(() => 0.5 - Math.random()).slice(0, 4);
+            pool = [...trueSols, ...fakeSols].sort(() => 0.5 - Math.random());
+            document.getElementById("solutions-display").className = "solutions-grid grid-3x3";
+        } else {
+            let trueSols = solutions.filter(s => s.type === 'true').sort(() => 0.5 - Math.random()).slice(0, 3);
+            let fakeSols = solutions.filter(s => s.type === 'fake').sort(() => 0.5 - Math.random()).slice(0, 3);
+            pool = [...trueSols, ...fakeSols].sort(() => 0.5 - Math.random());
+            document.getElementById("solutions-display").className = "solutions-grid";
+        }
+        renderSolutions(pool);
+        updateUI();
+    }
+
+    function renderSolutions(pool) {
+        const container = document.getElementById("solutions-display");
+        container.innerHTML = "";
+        pool.forEach(sol => {
+            const card = document.createElement("div");
+            card.className = "sol-card";
+            card.id = `sol-${sol.id}`;
+            card.innerHTML = `<div class="sol-title">${sol.title}</div><div class="sol-desc">${sol.desc}</div>`;
+            card.onclick = () => handleCardClick(sol, card);
+            container.appendChild(card);
+        });
+    }
+
+    function handleCardClick(sol, cardElement) {
+        if (gameState.mode === 'single') {
+            const index = gameState.selectedSolutions.findIndex(s => s.id === sol.id);
+            if (index > -1) {
+                gameState.selectedSolutions.splice(index, 1);
+                cardElement.classList.remove("selected");
+            } else {
+                if (gameState.selectedSolutions.length < 2) {
+                    gameState.selectedSolutions.push(sol);
+                    cardElement.classList.add("selected");
+                }
+            }
+            document.getElementById("btn-action").disabled = gameState.selectedSolutions.length !== 2;
+            document.getElementById("selection-counter").innerText = `Wybrano: ${gameState.selectedSolutions.length} / 2`;
+        } else {
+            let p = `p${gameState.multiCurrentPlayer}`;
+            if (cardElement.classList.contains("p1-selected") || cardElement.classList.contains("p2-selected") || cardElement.classList.contains("p3-selected")) { return; }
+            if (gameState.multiChoices[p]) {
+                let prevCard = document.getElementById(`sol-${gameState.multiChoices[p].id}`);
+                if (prevCard) prevCard.className = "sol-card";
+            }
+            gameState.multiChoices[p] = sol;
+            cardElement.classList.add(`${p}-selected`);
+            if (gameState.multiCurrentPlayer < 3) {
+                gameState.multiCurrentPlayer++;
+                updateUI();
+            } else {
+                document.getElementById("btn-action").disabled = false;
+                document.getElementById("player-badge").className = "player-turn-indicator";
+                document.getElementById("player-badge").style.backgroundColor = "#2e3033";
+                document.getElementById("player-badge").innerText = "Projekty zakontraktowane. Uruchom analizę!";
+            }
+        }
+    }
+
+    function updateUI() {
+        document.getElementById("stat-turn").innerText = gameState.turn;
+        document.getElementById("stat-score").innerText = gameState.score;
+        if (gameState.mode === 'multi') {
+            document.getElementById("score-p1").innerText = gameState.scoresMulti.p1;
+            document.getElementById("score-p2").innerText = gameState.scoresMulti.p2;
+            document.getElementById("score-p3").innerText = gameState.scoresMulti.p3;
+            const b = document.getElementById("player-badge");
+            let activeName = gameState.playerNames[`p${gameState.multiCurrentPlayer}`];
+            b.className = `player-turn-indicator p${gameState.multiCurrentPlayer}-badge`;
+            b.innerText = `Ruch: ${activeName}`;
+        }
+    }
+
+    function processTurn() {
+        const container = document.getElementById("verdict-results");
+        container.innerHTML = "";
+        if (gameState.mode === 'single') {
+            let allCorrect = true;
+            gameState.selectedSolutions.forEach(sol => {
+                const isFake = sol.type === 'fake';
+                if (isFake) allCorrect = false;
+                container.innerHTML += `<div class="verdict-item ${isFake ? 'danger' : 'success'}"><h3 style="margin-top:0;">${isFake ? '❌ Projekt Niewydolny' : '✅ Sukces Wdrożeniowy'}: ${sol.title}</h3><p>${sol.report}</p>${isFake ? `<p style="margin-top:8px; font-size:0.85rem; color:#ffb3b3;"><strong>Merytoryczne uzasadnienie błędu:</strong> ${sol.trapReason}</p>` : ''}</div>`;
+            });
+            if (allCorrect) {
+                gameState.score++;
+                document.getElementById("modal-title").innerText = "🎉 Misja tury zakończona powodzeniem!";
+                document.getElementById("modal-title").style.color = "#00f5d4";
+            } else {
+                document.getElementById("modal-title").innerText = "📉 Projekty Zablokowane Przez Kryzys";
+                document.getElementById("modal-title").style.color = "var(--danger)";
+            }
+        } else {
+            document.getElementById("modal-title").innerText = "🔬 Podsumowanie Przetargów Turowych";
+            document.getElementById("modal-title").style.color = "var(--primary)";
+            let citySuccessCount = 0;
+            for (let p in gameState.multiChoices) {
+                let sol = gameState.multiChoices[p];
+                let isFake = sol.type === 'fake';
+                let pRealName = gameState.playerNames[p];
+                let pColor = p === 'p1' ? 'var(--p1)' : (p === 'p2' ? 'var(--p2)' : 'var(--p3)');
+                if (!isFake) { gameState.scoresMulti[p] += 10; citySuccessCount++; }
+                container.innerHTML += `<div class="verdict-item ${isFake ? 'danger' : 'success'}" style="border-left-color:${pColor}"><h3 style="color:${pColor}; margin-top:0;">${pRealName} kontraktuje: ${sol.title}</h3><p>${sol.report}</p>${isFake ? `<p style="margin-top:8px; font-size:0.85rem; color:#ffb3b3;"><strong>Błąd strategiczny:</strong> ${sol.trapReason}</p>` : ''}<div style="margin-top:10px; font-weight:bold;">Rezultat: ${isFake ? '<span style="color:var(--danger)">0 pkt (Mina rynkowa)</span>' : '<span style="color:#00f5d4">+10 punktów strategicznych</span>'}</div></div>`;
+            }
+            if (citySuccessCount >= 2) {
+                gameState.score++;
+                container.innerHTML = `<div class="verdict-item success"><strong>Raport Ratusza:</strong> Większość doradców wprowadziła stabilne systemy. Amsterdam skutecznie opanowuje ten kryzys!</div>` + container.innerHTML;
+            } else {
+                container.innerHTML = `<div class="verdict-item danger"><strong>Raport Ratusza:</strong> Zbyt dużo błędów technokratycznych. Miasto traci stabilność strukturalną. Tura niezaliczona!</div>` + container.innerHTML;
+            }
+        }
+        document.getElementById("verdict-modal").style.display = "flex";
+    }
+
+    function nextTurn() {
+        document.getElementById("verdict-modal").style.display = "none";
+        document.getElementById("btn-action").disabled = true;
+        gameState.turn++;
+        if (gameState.turn <= 5) { loadTurn(); } else { endGame(); }
+    }
+
+    function endGame() {
+        const layout = document.querySelector(".game-layout");
+        const isWin = gameState.score >= 4;
+        document.getElementById("btn-back-menu").style.display = "none";
+        let endHTML = `<div class="panel" style="grid-column: 1 / -1; padding: 50px 30px;"><h2 style="font-size: 2.2rem; color:${isWin ? '#00f5d4' : 'var(--danger)'}">${isWin ? '🎉 TRANSFORMACJA ZAKOŃCZONA SUKCESEM!' : '📉 ZAPAŚĆ SYSTEMOWA MIASTA'}</h2><p style="font-size:1.15rem; margin: 20px 0; max-width:800px; display:inline-block; line-height:1.6;">Wskaźnik stabilności operacyjnej Amsterdamu wyniósł <strong>${gameState.score} na 5</strong> punktów. ${isWin ? 'Miasto stało się światowym wzorem Human-Smart City. Technologia idealnie współgra z potrzebami mieszkańców!' : 'Nietrafione inwestycje rynkowe, pogoń za pustymi gadżetami cyfrowymi oraz brak zrozumienia czynnika społecznego doprowadziły do kryzysu strukturalnego.'}</p>`;
+        if (gameState.mode === 'multi') {
+            let p1 = gameState.scoresMulti.p1; let p2Val = gameState.scoresMulti.p2; let p3Val = gameState.scoresMulti.p3;
+            let winner = gameState.playerNames.p1; let max = p1;
+            if (p2Val > max) { winner = gameState.playerNames.p2; max = p2Val; }
+            if (p3Val > max) { winner = gameState.playerNames.p3; max = p3Val; }
+            if (p1 === p2Val && p2Val === p3Val) winner = "Remis Zespołu Doradców!";
+            endHTML += `<div class="verdict-item success" style="margin-top:20px; text-align:center;"><h3>🏆 Przetarg stulecia wygrywa: ${winner} (${max} pkt)</h3><p>Otrzymujesz oficjalny awans na stanowisko Głównego Komisarza Innowacji Smart Amsterdam!</p></div>`;
+        }
+        endHTML += `<br><button class="btn" style="margin-top:20px;" onclick="window.location.reload()">Zagraj od nowa</button></div>`;
+        layout.innerHTML = endHTML;
+    }
+</script>
+</body>
+</html>
